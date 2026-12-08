@@ -207,6 +207,10 @@ Domain code should remain independent from Flutter, Dio, and raw JSON.
 - [x] Responsive Search presentation
 - [x] Responsive media-detail presentation
 - [x] Mobile safe-area considerations
+- [x] Improved mobile Web navigation
+- [x] Improved mobile Web Search layout
+- [x] Improved mobile Web Home layout
+- [x] Mobile Web responsive refinements
 - [>] Continue final narrow-width validation
 - [>] Continue desktop/ultrawide density validation
 - [ ] Final responsive audit before stable release
@@ -776,6 +780,8 @@ watched_at = newest event timestamp
 
 # 16. Show Status Rules
 
+## 16.1 User Library Status
+
 Relevant statuses:
 
 - [x] Watching
@@ -784,7 +790,7 @@ Relevant statuses:
 - [x] Dropped
 - [-] Paused deferred
 
-Business rules:
+## 16.2 Business Rules
 
 - [x] Caught-up Show does not appear in Watch Next
 - [x] New Episode can return a caught-up Show to Watch Next
@@ -792,11 +798,35 @@ Business rules:
 - [x] Ended does not automatically mean Completed
 - [x] Ended Show with unwatched Episodes can remain actionable
 - [x] Avoid inappropriate Watch Next / inactive duplication
-- [ ] Centralize provider/status variants such as `Ended`, `Canceled`, and `Cancelled`
 - [x] Automatically keep Show Library status consistent with canonical viewing progress where applicable
 - [x] Backend owns automatic Show Library status transitions; Flutter does not duplicate the rule
 
+## 16.3 Centralized Show Lifecycle Semantics
+
+Provider lifecycle status and user Library status are separate concepts.
+
+- [x] Centralized backend Show lifecycle semantics
+- [x] Normalize provider status values centrally
+- [x] Recognize terminal status variants such as `Ended`, `Canceled`, and `Cancelled`
+- [x] Reuse lifecycle semantics across relevant backend services
+- [x] Expose `is_terminal` through the Library Show API contract
+- [x] Map `is_terminal` to the frontend `LibraryShow.isTerminal` domain property
+- [x] Avoid duplicated provider-status string matching in frontend business logic
+- [x] Backend lifecycle regression tests
+
+The canonical backend implementation is located in:
+
+`backend/app/services/show_lifecycle.py`
+
+The backend owns the interpretation of provider lifecycle status.
+Frontend consumers should use the explicit API contract rather than
+independently interpreting provider-specific status strings.
+
 A rigid DB enum is not required solely for normalization.
+
+Relevant implementation milestone:
+
+`4b69343 refactor: centralize show lifecycle semantics`
 
 ---
 
@@ -1396,18 +1426,142 @@ being interpreted as definitive loss of authentication.
 
 # 32. Open Registration
 
+Public self-registration is available through SofaWatch Web after the
+initial Administrator setup has been completed.
+
+Registration remains disabled by default and must be explicitly enabled
+by an Administrator.
+
+## 32.1 Registration Policy
+
 Global security setting:
 
-```text
-Open Registration
-```
+`Open Registration`
 
 - [x] Default `false`
 - [x] Administrator-only configuration
+- [x] Backend remains authoritative for registration availability
 - [x] Backend blocks registration when disabled
 - [x] Frontend hides Sign Up when disabled
 - [x] UI hiding is not relied on for security
+- [x] Public registration remains separate from initial Administrator setup
+- [x] Publicly registered accounts do not receive Administrator privileges
 
+## 32.2 Backend Registration
+
+- [x] Public registration endpoint
+- [x] Registration availability exposed to the frontend
+- [x] Username validation
+- [x] Display name support
+- [x] Optional email support
+- [x] Password validation
+- [x] Secure password hashing
+- [x] Duplicate username rejection
+- [x] Duplicate email rejection
+- [x] Registration policy enforced during account creation
+- [x] Persistent User creation
+- [x] Web AuthSession creation after successful registration
+- [x] HttpOnly Web session cookie
+- [x] Access-token issuance after successful registration
+
+Registration endpoint:
+
+`POST /api/v1/auth/register`
+
+Relevant application error codes:
+
+- `registration_closed`
+- `username_already_exists`
+- `email_already_exists`
+
+## 32.3 Frontend Architecture
+
+- [x] `RegistrationRepository` domain contract
+- [x] `ApiRegistrationRepository` implementation
+- [x] `RegistrationCubit`
+- [x] Explicit registration states
+- [x] `RegistrationPage`
+- [x] `RegistrationSignupLink`
+- [x] Central application error-message mapping
+- [x] Integration with existing authentication infrastructure
+- [x] Access-token storage through the existing abstraction
+- [x] No separate or duplicated authentication-session architecture
+
+Registration remains an independent application workflow within the
+Authentication feature.
+
+Successful registration transitions the existing `AuthCubit` into its
+authenticated state.
+
+## 32.4 Registration Form
+
+- [x] Username
+- [x] Display name
+- [x] Optional email
+- [x] Password
+- [x] Password confirmation
+- [x] Client-side form validation
+- [x] Password confirmation validation
+- [x] Field-level validation feedback
+- [x] Server-side error feedback
+- [x] Duplicate username feedback
+- [x] Duplicate email feedback
+- [x] Registration availability loading state
+- [x] Registration closed state
+- [x] Registration availability error state
+- [x] Retry availability check
+- [x] Submission loading state
+- [x] Double-submit protection
+- [x] Disable form fields during submission
+- [x] Return to Login action
+- [x] Automatic authentication after successful registration
+
+## 32.5 Login Integration
+
+- [x] Check registration availability on Web
+- [x] Show Create an account link when registration is open
+- [x] Hide registration link when registration is closed
+- [x] Hide registration link while availability is loading
+- [x] Hide registration link when availability cannot be determined
+- [x] Preserve authentication return-location context where applicable
+
+## 32.6 Routing and Platform Policy
+
+Frontend route:
+
+`/auth/register`
+
+- [x] Public registration route
+- [x] Integration with authentication routing
+- [x] Preserve initial setup requirements
+- [x] Redirect authenticated users away from registration
+- [x] Preserve public password-recovery routing
+- [x] Registration UI available on Web
+- [x] Native clients redirect registration navigation to Login
+
+Public self-registration is currently a Web-only product flow.
+
+Native registration should not be introduced without an explicit
+product decision.
+
+## 32.7 Tests
+
+- [x] Registration repository tests
+- [x] Registration Cubit tests
+- [x] Registration page widget tests
+- [x] Registration availability link widget tests
+- [x] Login regression tests
+- [x] Authentication router regression tests
+- [x] Password-recovery routing regression tests
+- [x] Relevant Chrome/browser tests
+- [x] Full Flutter regression suite
+- [x] Flutter analyzer
+
+## 32.8 Implementation Milestone
+
+Completed on 8 December 2026.
+
+`7403249 feat(auth): add public user registration flow`
 ---
 
 # 33. Mobile-to-Web Authentication Handoff
@@ -1926,6 +2080,11 @@ pytest -q
 - [x] Navigation/interaction tests
 - [x] Error-state tests
 - [x] Responsive behavior tests where implemented
+- [x] Public registration repository and Cubit coverage
+- [x] Public registration form widget coverage
+- [x] Registration availability and conditional Login link coverage
+- [x] Authentication routing regression coverage
+- [x] Chrome/browser-specific authentication tests
 
 Standard full suite:
 
@@ -1933,16 +2092,18 @@ Standard full suite:
 flutter test
 ```
 
-## 46.3 Quality Workflow
-
 Preferred workflow:
 
-1. Inspect current implementation.
-2. Make a focused change.
-3. Run focused tests.
-4. Run analyzer/linting where relevant.
-5. Run the relevant full suite.
-6. Fix regressions before continuing.
+1. Inspect the current implementation.
+2. Understand existing architectural and domain invariants.
+3. Design a focused solution.
+4. Implement the change.
+5. Run focused tests.
+6. Run analyzer/linting where relevant.
+7. Run the complete relevant test suites.
+8. Fix regressions before continuing.
+9. Review Git status, diff, and staged changes.
+10. Commit the validated implementation.
 
 Tests should not be modified merely to hide a real regression.
 
@@ -1992,6 +2153,37 @@ Significant work completed after the 26 August numeric checkpoint includes:
 - [x] Search and Movie Details watched actions
 - [x] Search media-state refresh after returning from Details
 - [x] Full Flutter regression suite restored to green after stale-test maintenance
+- [x] Centralized Show lifecycle semantics
+- [x] Explicit backend `is_terminal` Library Show contract
+- [x] Mobile Web navigation refinements
+- [x] Mobile Web Search layout refinements
+- [x] Mobile Web Home layout refinements
+- [x] Public Web user registration
+- [x] Registration availability integration with Login
+- [x] Automatic Web authentication after successful registration
+- [x] Public registration automated regression coverage
+
+## 47.2 December 2026 Validation Checkpoint
+
+Checkpoint recorded on **8 December 2026**.
+
+Repository checkpoint:
+
+`7403249 feat(auth): add public user registration flow`
+
+- [x] Focused registration tests passed
+- [x] Authentication regression tests passed
+- [x] Relevant Chrome/browser tests passed
+- [x] Full Flutter test suite passed
+- [x] Flutter analyzer passed
+- [x] Registration implementation committed
+- [x] Repository synchronized with origin/main
+- [x] Clean working tree
+
+Exact test counts were not recorded for this checkpoint.
+
+This checkpoint does not replace the historical numeric checkpoint
+or the final stable-release validation requirements.
 
 ---
 
@@ -2080,7 +2272,14 @@ The following decisions are already established and should not be reopened witho
 36. Long-running Data Import executes asynchronously through persistent Data Import runs and the worker.
 37. Cross-feature viewing changes use invalidation/refresh rather than sharing mutable feature state.
 38. The in-app Administrator Logs viewer is intentionally removed; runtime/container logs are the operational source.
-39. Flutter Web should move toward same-origin `/api/v1` deployment rather than a permanently baked backend URL.
+39. Flutter Web should move toward same-origin `/api/v1` deployment rather than a permanently baked backend URL
+40. Provider Show lifecycle status and user Library status are separate concepts.
+41. Show lifecycle semantics are centralized on the backend.
+42. Frontend consumers use the explicit `is_terminal` API contract rather than duplicating provider-status interpretation.
+43. Public self-registration is currently Web-only.
+44. Public registration creates regular user accounts, not Administrator accounts.
+45. Successful Web registration reuses the existing authentication-session architecture.
+46. Registration availability must be enforced by the backend at account creation, regardless of the frontend presentation.
 
 ---
 
