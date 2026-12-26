@@ -180,8 +180,6 @@ def run_metadata_force_sync() -> dict[str, object]:
                     language=show.metadata_language,
                 )
 
-                refreshed += 1
-
                 seasons = season_repository.list_by_show_id(
                     refreshed_show.id,
                 )
@@ -193,10 +191,16 @@ def run_metadata_force_sync() -> dict[str, object]:
                         force_refresh=True,
                     )
 
-                    seasons_synced += 1
+                    if episodes is None:
+                        raise RuntimeError(
+                            f"Could not synchronize season {season.id}: "
+                            "the season or its parent show no longer exists."
+                        )
 
-                    if episodes is not None:
-                        episodes_refreshed += len(episodes)
+                    seasons_synced += 1
+                    episodes_refreshed += len(episodes)
+
+                refreshed += 1
 
             except Exception:
                 failed += 1
