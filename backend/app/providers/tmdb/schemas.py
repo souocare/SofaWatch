@@ -128,7 +128,7 @@ class TMDBEpisodeSummary(BaseModel):
     air_date: date | None = None
     episode_number: int
     episode_type: str | None = None
-    production_code: str
+    production_code: str | None = None
     runtime: int | None = None
     season_number: int
     show_id: int
